@@ -1,0 +1,141 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Parse version from tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build cross-platform binaries
+        run: |
+          mkdir -p dist
+          for platform in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64; do
+            os="${platform%%-*}"
+            arch="${platform##*-}"
+            echo "Building ${os}/${arch}..."
+            GOOS="${os}" GOARCH="${arch}" go build \
+              -ldflags "-s -w -X github.com/etsy/glean-cmd/cmd.Version=${{ steps.version.outputs.version }}" \
+              -o "dist/glean-${platform}/glean" .
+            tar -czf "dist/glean-${platform}.tar.gz" -C "dist/glean-${platform}" glean
+          done
+
+      - name: Compute checksums
+        working-directory: dist
+        run: sha256sum *.tar.gz | tee checksums.txt
+
+      - name: Create release on homebrew-etsy
+        env:
+          HOMEBREW_REPO_TOKEN: ${{ secrets.HOMEBREW_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          VERSION="${{ steps.version.outputs.version }}"
+          TOOL_NAME="glean"
+          HOMEBREW_REPO="etsy/homebrew-etsy"
+          RELEASE_TAG="${TOOL_NAME}-v${VERSION}"
+
+          # Read checksums
+          SHA_DARWIN_ARM64=$(grep 'darwin-arm64' dist/checksums.txt | awk '{print $1}')
+          SHA_DARWIN_AMD64=$(grep 'darwin-amd64' dist/checksums.txt | awk '{print $1}')
+          SHA_LINUX_ARM64=$(grep 'linux-arm64' dist/checksums.txt | awk '{print $1}')
+          SHA_LINUX_AMD64=$(grep 'linux-amd64' dist/checksums.txt | awk '{print $1}')
+
+          # Validate checksums
+          for var_name in SHA_DARWIN_ARM64 SHA_DARWIN_AMD64 SHA_LINUX_ARM64 SHA_LINUX_AMD64; do
+            value="${!var_name}"
+            if [[ -z "${value}" || ! "${value}" =~ ^[a-f0-9]{64}$ ]]; then
+              echo "Error: ${var_name} is empty or invalid: '${value}'" >&2
+              exit 1
+            fi
+          done
+
+          # Create release
+          release_response=$(curl -s -w "\n%{http_code}" -X POST \
+            -H "Authorization: token ${HOMEBREW_REPO_TOKEN}" \
+            -H "Accept: application/vnd.github.v3+json" \
+            "https://api.github.com/repos/${HOMEBREW_REPO}/releases" \
+            -d "$(jq -n \
+              --arg tag "${RELEASE_TAG}" \
+              --arg name "${TOOL_NAME} v${VERSION}" \
+              --arg body "${TOOL_NAME} v${VERSION} — built from etsy/glean-cmd@${GITHUB_SHA}" \
+              '{tag_name: $tag, name: $name, body: $body}')")
+
+          http_code=$(echo "${release_response}" | tail -1)
+          response_body=$(echo "${release_response}" | head -n -1)
+
+          if [[ "${http_code}" -lt 200 || "${http_code}" -ge 300 ]]; then
+            echo "Error: Failed to create release (HTTP ${http_code}):" >&2
+            echo "${response_body}" >&2
+            exit 1
+          fi
+
+          release_id=$(echo "${response_body}" | jq -r '.id')
+          upload_url="https://uploads.github.com/repos/${HOMEBREW_REPO}/releases/${release_id}/assets"
+
+          # Upload assets
+          for archive in dist/*.tar.gz; do
+            filename=$(basename "${archive}")
+            echo "Uploading ${filename}..."
+            upload_response=$(curl -s -w "\n%{http_code}" -X POST \
+              -H "Authorization: token ${HOMEBREW_REPO_TOKEN}" \
+              -H "Content-Type: application/gzip" \
+              "${upload_url}?name=${filename}" \
+              --data-binary "@${archive}")
+            upload_code=$(echo "${upload_response}" | tail -1)
+            if [[ "${upload_code}" -lt 200 || "${upload_code}" -ge 300 ]]; then
+              echo "Error: Failed to upload ${filename} (HTTP ${upload_code})" >&2
+              exit 1
+            fi
+          done
+
+          # Upload checksums
+          curl -s -X POST \
+            -H "Authorization: token ${HOMEBREW_REPO_TOKEN}" \
+            -H "Content-Type: text/plain" \
+            "${upload_url}?name=checksums.txt" \
+            --data-binary "@dist/checksums.txt" || true
+
+          echo "Release created: https://github.com/${HOMEBREW_REPO}/releases/tag/${RELEASE_TAG}"
+
+          # Update Homebrew formula
+          CLONE_DIR=$(mktemp -d)
+          git clone --quiet "https://x-access-token:${HOMEBREW_REPO_TOKEN}@github.com/${HOMEBREW_REPO}.git" "${CLONE_DIR}"
+          cd "${CLONE_DIR}"
+
+          FORMULA="Formula/${TOOL_NAME}.rb"
+
+          # Update version
+          sed -i "s/version \".*\"/version \"${VERSION}\"/" "${FORMULA}"
+
+          # Replace SHA256 placeholders on first release
+          sed -i "s/sha256 \"SHA256_DARWIN_ARM64\"/sha256 \"${SHA_DARWIN_ARM64}\"/" "${FORMULA}"
+          sed -i "s/sha256 \"SHA256_DARWIN_AMD64\"/sha256 \"${SHA_DARWIN_AMD64}\"/" "${FORMULA}"
+          sed -i "s/sha256 \"SHA256_LINUX_ARM64\"/sha256 \"${SHA_LINUX_ARM64}\"/" "${FORMULA}"
+          sed -i "s/sha256 \"SHA256_LINUX_AMD64\"/sha256 \"${SHA_LINUX_AMD64}\"/" "${FORMULA}"
+          # Handle subsequent releases (replace existing 64-char hex hashes)
+          sed -i "/asset = \"${TOOL_NAME}-darwin-arm64/,/sha256/s/sha256 \"[a-f0-9]\{64\}\"/sha256 \"${SHA_DARWIN_ARM64}\"/" "${FORMULA}"
+          sed -i "/asset = \"${TOOL_NAME}-darwin-amd64/,/sha256/s/sha256 \"[a-f0-9]\{64\}\"/sha256 \"${SHA_DARWIN_AMD64}\"/" "${FORMULA}"
+          sed -i "/asset = \"${TOOL_NAME}-linux-arm64/,/sha256/s/sha256 \"[a-f0-9]\{64\}\"/sha256 \"${SHA_LINUX_ARM64}\"/" "${FORMULA}"
+          sed -i "/asset = \"${TOOL_NAME}-linux-amd64/,/sha256/s/sha256 \"[a-f0-9]\{64\}\"/sha256 \"${SHA_LINUX_AMD64}\"/" "${FORMULA}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "${FORMULA}"
+          git commit -m "Update ${TOOL_NAME} to v${VERSION}"
+          git push origin main
