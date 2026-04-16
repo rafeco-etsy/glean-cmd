@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/rafeco/glean-cmd/internal/debug"
+	"github.com/etsy/glean-cmd/internal/debug"
 )
 
 const userAgent = "glean-cmd"

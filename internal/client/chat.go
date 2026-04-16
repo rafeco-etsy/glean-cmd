@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/rafeco/glean-cmd/internal/debug"
+	"github.com/etsy/glean-cmd/internal/debug"
 )
 
 type ChatRequest struct {

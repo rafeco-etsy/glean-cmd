@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/rafeco/glean-cmd/internal/auth"
-	"github.com/rafeco/glean-cmd/internal/client"
+	"github.com/etsy/glean-cmd/internal/auth"
+	"github.com/etsy/glean-cmd/internal/client"
 )
 
 // Config holds resolved Glean endpoint plus a TokenSource for the REST client.

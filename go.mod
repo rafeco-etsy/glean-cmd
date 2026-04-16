@@ -1,4 +1,4 @@
-module github.com/rafeco/glean-cmd
+module github.com/etsy/glean-cmd
 
 go 1.26.1
 

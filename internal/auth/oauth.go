@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rafeco/glean-cmd/internal/debug"
+	"github.com/etsy/glean-cmd/internal/debug"
 )
 
 // DefaultScopes are requested on every login. offline_access yields a refresh

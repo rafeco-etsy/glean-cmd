@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/rafeco/glean-cmd/internal/client"
-	"github.com/rafeco/glean-cmd/internal/config"
+	"github.com/etsy/glean-cmd/internal/client"
+	"github.com/etsy/glean-cmd/internal/config"
 	"github.com/spf13/cobra"
 )
 

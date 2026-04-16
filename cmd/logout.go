@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/rafeco/glean-cmd/internal/auth"
+	"github.com/etsy/glean-cmd/internal/auth"
 	"github.com/spf13/cobra"
 )
 

@@ -9,9 +9,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/rafeco/glean-cmd/internal/client"
-	"github.com/rafeco/glean-cmd/internal/config"
-	"github.com/rafeco/glean-cmd/internal/sessions"
+	"github.com/etsy/glean-cmd/internal/client"
+	"github.com/etsy/glean-cmd/internal/config"
+	"github.com/etsy/glean-cmd/internal/sessions"
 	"github.com/spf13/cobra"
 )
 

@@ -1,6 +1,6 @@
 package main
 
-import "github.com/rafeco/glean-cmd/cmd"
+import "github.com/etsy/glean-cmd/cmd"
 
 func main() {
 	cmd.Execute()

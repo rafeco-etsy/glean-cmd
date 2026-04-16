@@ -3,7 +3,7 @@ package cmd
 import (
 	"os"
 
-	"github.com/rafeco/glean-cmd/internal/debug"
+	"github.com/etsy/glean-cmd/internal/debug"
 	"github.com/spf13/cobra"
 )
 
