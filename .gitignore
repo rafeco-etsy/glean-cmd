@@ -1,0 +1,4 @@
+/glean
+*.test
+*.out
+.DS_Store
