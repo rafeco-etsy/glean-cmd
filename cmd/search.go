@@ -12,14 +12,19 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var searchTop int
+var (
+	searchTop int
+	searchApp string
+)
 
 var searchCmd = &cobra.Command{
 	Use:   "search [query]",
 	Short: "Search the Glean index",
 	Long: `Search Glean's content index. Filters can be inlined in the query, e.g.:
 
-  glean search 'owner:"jane" updated:past_week kafka'`,
+  glean search 'owner:"jane" updated:past_week kafka'
+  glean search --app github "service-platform"
+  glean search --app jira "kafka incident"`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := config.Load()
@@ -31,6 +36,11 @@ var searchCmd = &cobra.Command{
 		req := client.SearchRequest{
 			Query:    query,
 			PageSize: searchTop,
+		}
+		if searchApp != "" {
+			req.RequestOptions = &client.SearchRequestOptions{
+				DatasourcesFilter: []string{searchApp},
+			}
 		}
 		resp, err := c.Search(context.Background(), req)
 		if err != nil {
@@ -49,6 +59,7 @@ var searchCmd = &cobra.Command{
 
 func init() {
 	searchCmd.Flags().IntVar(&searchTop, "top", 10, "Maximum results to request")
+	searchCmd.Flags().StringVar(&searchApp, "app", "", "Restrict to a datasource (e.g. github, jira, gdrive, slack). See 'glean apps'")
 	rootCmd.AddCommand(searchCmd)
 }
 

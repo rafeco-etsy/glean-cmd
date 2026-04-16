@@ -16,7 +16,8 @@ const claudeMDBlock = "## Glean (`glean` CLI)\n" +
 	"Use `glean` to query Glean (search, chat, document/people lookup) without going through the MCP server.\n" +
 	"Set `GLEAN_SERVER_URL` to the instance URL (e.g. `https://acme-be.glean.com`) and run `glean login` once.\n" +
 	"\n" +
-	"- `glean search \"<query>\" [--top N]` — search the company index. Filters can be inlined: `owner:\"name\"`, `from:\"name\"`, `updated:past_week`, `after:YYYY-MM-DD`.\n" +
+	"- `glean search \"<query>\" [--top N] [--app NAME]` — search the company index. Filter to one datasource with `--app github|jira|gdrive|slack|...`; run `glean apps` to list what's available. Query-inline filters also work: `owner:\"name\"`, `from:\"name\"`, `updated:past_week`, `after:YYYY-MM-DD`.\n" +
+	"- `glean apps` — list datasources available for `--app` filtering.\n" +
 	"- `glean chat \"<prompt>\"` — single-shot question to Glean Assistant. Reads prompt from arg, `-f file`, or piped stdin. Use `--session NAME` to continue a thread across calls.\n" +
 	"- `glean read <url-or-id> [...]` — fetch full document content + metadata for one or more Glean docs.\n" +
 	"- `glean people \"<query>\"` — search the people directory by name, email, title, or team.\n" +
