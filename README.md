@@ -48,13 +48,36 @@ prompts threaded back into chat, automatic citation tracking).
 
 ## Install
 
-Build from source:
+### Homebrew (recommended)
+
+Via the Etsy Homebrew tap:
 
 ```bash
-go build -o glean .
+brew tap etsy/etsy git@github.com:etsy/homebrew-etsy.git   # one-time
+brew install etsy/etsy/glean
 ```
 
-(Homebrew tap install will be added once a release is cut.)
+Prerequisites:
+
+- [Homebrew](https://brew.sh)
+- [GitHub CLI](https://cli.github.com/), authenticated with `gh auth login`
+  (the formula uses your `gh` token at install time to download release
+  assets from the private tap repo)
+- SSH access to `github.com/etsy` (needed for `brew tap`)
+
+To upgrade later:
+
+```bash
+brew update && brew upgrade etsy/etsy/glean
+```
+
+### From source
+
+```bash
+git clone git@github.com:etsy/glean-cmd.git
+cd glean-cmd
+go build -o glean .
+```
 
 ## Configure
 
