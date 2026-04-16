@@ -191,4 +191,4 @@ glean claude-md --append   # append to ~/.claude/CLAUDE.md
 
 ## License
 
-TBD.
+MIT — see [LICENSE](./LICENSE).
